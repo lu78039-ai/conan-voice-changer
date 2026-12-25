@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蝴蝶結變聲器 — 偵探語音轉換系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #111827;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #dc2626;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --border: #334155;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --error: #ef4444;
+      --chart-2: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f8fafc;
+        --card: #ffffff;
+        --foreground: #0f172a;
+        --muted-foreground: #64748b;
+        --primary: #dc2626;
+        --primary-foreground: #ffffff;
+        --secondary: #f1f5f9;
+        --secondary-foreground: #1e293b;
+        --border: #cbd5e1;
+        --link: #2563eb;
+        --success: #16a34a;
+        --error: #dc2626;
+        --chart-2: #dc2626;
+      }
+    }
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 0.25; }
+    }
+    .pulse-ring {
+      animation: pulse-ring 1.6s ease-in-out infinite;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-4xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm shadow-sm">
+            蝶
+          </span>
+          <h1 class="text-xl font-bold tracking-tight text-[var(--foreground)]">
+            蝴蝶結變聲器
+          </h1>
+          <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)]"></span>
+            <span id="status-text">待機中</span>
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          切換旋鈕選擇聲線，支援即時麥克風變聲、錄音切換聲線重播、上傳音檔或內建測試音。
+        </p>
+      </div>
+
+      <!-- Quick Test / File Upload -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-demo" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] transition cursor-pointer">
+          ▶ 播放示範音訊
+        </button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] transition cursor-pointer">
+          📁 上傳音檔
+          <input id="file-upload" type="file" accept="audio/*" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Main Bowtie & Oscilloscope Stage -->
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
+      <!-- Left: Interactive Bowtie Hardware -->
+      <div class="md:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex flex-col items-center justify-between gap-4">
+        <div class="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>NO. <span id="preset-number" class="font-mono font-semibold text-[var(--foreground)]">01</span></span>
+          <span id="preset-pitch-tag" class="font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">-4.5 st</span>
+        </div>
+
+        <!-- Conan Bowtie SVG -->
+        <div class="relative w-full max-w-[280px] aspect-[16/10] flex items-center justify-center select-none">
+          <svg viewBox="0 0 320 190" class="w-full h-full drop-shadow-md" aria-label="蝴蝶結變聲器">
+            <defs>
+              <linearGradient id="bowtieRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ef4444" />
+                <stop offset="55%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#991b1b" />
+              </linearGradient>
+              <linearGradient id="bowtieDark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#b91c1c" />
+                <stop offset="100%" stop-color="#7f1d1d" />
+              </linearGradient>
+              <linearGradient id="dialMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+            </defs>
+
+            <!-- Left Wing -->
+            <path d="M142 82 L32 28 Q14 22 14 44 L14 146 Q14 168 32 162 L142 108 Z"
+                  fill="url(#bowtieRed)" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round" />
+            <!-- Left Wing Inner Fold -->
+            <path d="M140 90 L46 66 L46 124 L140 100 Z" fill="url(#bowtieDark)" opacity="0.55" />
+
+            <!-- Right Wing -->
+            <path d="M178 82 L288 28 Q306 22 306 44 L306 146 Q306 168 288 162 L178 108 Z"
+                  fill="url(#bowtieRed)" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round" />
+            <!-- Right Wing Inner Fold -->
+            <path d="M180 90 L274 66 L274 124 L180 100 Z" fill="url(#bowtieDark)" opacity="0.55" />
+
+            <!-- Center Knot Base -->
+            <rect x="128" y="60" width="64" height="70" rx="16" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.5" />
+
+            <!-- Active Pulse Ring -->
+            <circle id="svg-pulse" cx="160" cy="95" r="28" fill="none" stroke="#facc15" stroke-width="2" opacity="0" />
+
+            <!-- Rotary Dial -->
+            <g id="dial-group" transform="translate(160, 95)" class="cursor-pointer">
+              <circle r="24" fill="url(#dialMetal)" stroke="#cbd5e1" stroke-width="2" />
+              <circle r="19" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="3 3" />
+              <!-- Dial Indicator -->
+              <g id="dial-needle" transform="rotate(0)">
+                <rect x="-2.5" y="-18" width="5" height="10" rx="2" fill="#facc15" />
+              </g>
+              <circle r="5" fill="#94a3b8" />
+            </g>
+
+            <!-- LED Indicator -->
+            <circle id="svg-led" cx="160" cy="48" r="4.5" fill="#475569" stroke="#1e293b" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <!-- Current Voice Info -->
+        <div class="text-center space-y-0.5">
+          <div id="active-voice-name" class="text-base font-bold text-[var(--foreground)]">毛利小五郎（沉睡偵探）</div>
+          <div id="active-voice-desc" class="text-xs text-[var(--muted-foreground)]">低沉穩重、富有磁性的大叔聲線</div>
+        </div>
+
+        <!-- Primary Action Controls -->
+        <div class="w-full grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-live" type="button"
+            class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
+            <span id="live-icon">🎙️</span>
+            <span id="live-label">開啟即時變聲</span>
+          </button>
+          <button id="btn-record" type="button"
+            class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <span id="rec-icon">⏺</span>
+            <span id="rec-label">錄製語音</span>
+          </button>
+        </div>
+
+        <!-- Recorded Clip Playback Bar (Hidden until recorded or uploaded) -->
+        <div id="clip-bar" class="hidden w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+          <span id="clip-info" class="text-[var(--muted-foreground)] truncate">已錄製音訊 (0.0s)</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-play-clip" type="button"
+              class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer hover:opacity-90">
+              ▶ 變聲重播
+            </button>
+            <button id="btn-stop-clip" type="button"
+              class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer hover:opacity-80">
+              ■
+            </button>
+          </div>
+        </div>
+
+        <p class="text-xs text-[var(--muted-foreground)] text-center leading-relaxed">
+          💡 即時變聲建議佩戴耳機；若無耳機，請先取消下方「即時監聽」並使用「錄製語音」切換聲線重播。
+        </p>
+      </div>
+
+      <!-- Right: Waveform Visualizer & Fine-Tuning -->
+      <div class="md:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              即時聲波示波器 (Oscilloscope)
+            </span>
+            <label class="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer select-none">
+              <input id="chk-monitor" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+              <span>即時監聽輸出</span>
+            </label>
+          </div>
+          <div class="w-full h-32 rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden relative">
+            <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
+            <div id="canvas-hint" class="absolute inset-0 flex items-center justify-center text-xs text-[var(--muted-foreground)] pointer-events-none">
+              開啟麥克風或播放測試音以顯示聲波
+            </div>
+          </div>
+        </div>
+
+        <!-- Fine Tuning Sliders -->
+        <div class="space-y-3 pt-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              聲線微調參數 (Fine-Tuning)
+            </span>
+            <button id="btn-reset-params" type="button"
+              class="text-xs text-[var(--link)] hover:underline cursor-pointer">
+              重置為預設值
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3 text-xs">
+            <!-- Pitch -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-pitch" class="text-[var(--muted-foreground)]">音高 (Pitch)</label>
+                <span id="val-pitch" class="font-mono font-medium">-4.5 st</span>
+              </div>
+              <input id="param-pitch" type="range" min="-12" max="12" step="0.5" value="-4.5" class="w-full" />
+            </div>
+
+            <!-- Brightness / Formant EQ -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-tone" class="text-[var(--muted-foreground)]">音色明亮度 (Tone)</label>
+                <span id="val-tone" class="font-mono font-medium">-3</span>
+              </div>
+              <input id="param-tone" type="range" min="-10" max="10" step="1" value="-3" class="w-full" />
+            </div>
+
+            <!-- Robot / Ring Mod -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-robot" class="text-[var(--muted-foreground)]">機械調變 (Robot)</label>
+                <span id="val-robot" class="font-mono font-medium">0%</span>
+              </div>
+              <input id="param-robot" type="range" min="0" max="100" step="5" value="0" class="w-full" />
+            </div>
+
+            <!-- Echo / Reverb -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-echo" class="text-[var(--muted-foreground)]">空間迴音 (Echo)</label>
+                <span id="val-echo" class="font-mono font-medium">10%</span>
+              </div>
+              <input id="param-echo" type="range" min="0" max="80" step="5" value="10" class="w-full" />
+            </div>
+
+            <!-- Radio Filter -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-radio" class="text-[var(--muted-foreground)]">無線電失真 (Radio)</label>
+                <span id="val-radio" class="font-mono font-medium">0%</span>
+              </div>
+              <input id="param-radio" type="range" min="0" max="100" step="5" value="0" class="w-full" />
+            </div>
+
+            <!-- Output Gain -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <label for="param-gain" class="text-[var(--muted-foreground)]">輸出音量 (Volume)</label>
+                <span id="val-gain" class="font-mono font-medium">100%</span>
+              </div>
+              <input id="param-gain" type="range" min="20" max="200" step="5" value="100" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Presets Grid -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">
+          預設聲線旋鈕 (Voice Presets)
+        </h2>
+        <span class="text-xs text-[var(--muted-foreground)]">點擊切換聲線，可隨時在錄音重播或即時對話中切換</span>
+      </div>
+      <div id="presets-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Error / Notice Banner -->
+    <div id="error-banner" class="hidden rounded-xl border border-[var(--error)] bg-[var(--card)] px-4 py-3 text-xs text-[var(--error)] flex items-center justify-between gap-3">
+      <span id="error-text"></span>
+      <button id="btn-close-error" type="button" class="font-semibold underline cursor-pointer shrink-0">關閉</button>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Voice Presets (柯南蝴蝶結預設聲線)
+    // =========================================================
+    const PRESETS = [
+      {
+        id: 'kogoro',
+        num: '01',
+        name: '毛利小五郎',
+        sub: '沉睡的偵探',
+        desc: '低沉穩重、富有磁性的大叔聲線',
+        emoji: '🕵️‍♂️',
+        pitch: -4.5,
+        tone: -3,
+        robot: 0,
+        echo: 10,
+        radio: 0
+      },
+      {
+        id: 'shinichi',
+        num: '02',
+        name: '工藤新一',
+        sub: '高中生偵探',
+        desc: '清亮自信的少年偵探聲線',
+        emoji: '🔍',
+        pitch: -1.5,
+        tone: 2,
+        robot: 0,
+        echo: 5,
+        radio: 0
+      },
+      {
+        id: 'conan',
+        num: '03',
+        name: '江戶川柯南',
+        sub: '小學生',
+        desc: '活潑高亢的兒童聲線',
+        emoji: '🎀',
+        pitch: 5.5,
+        tone: 5,
+        robot: 0,
+        echo: 0,
+        radio: 0
+      },
+      {
+        id: 'ran',
+        num: '04',
+        name: '毛利蘭',
+        sub: '清亮女聲',
+        desc: '柔和自然的女性聲線',
+        emoji: '🌸',
+        pitch: 4.0,
+        tone: 4,
+        robot: 0,
+        echo: 5,
+        radio: 0
+      },
+      {
+        id: 'agasa',
+        num: '05',
+        name: '阿笠博士',
+        sub: '慈祥長者',
+        desc: '溫暖厚實帶點懷舊感的爺爺聲線',
+        emoji: '👴',
+        pitch: -3.0,
+        tone: -5,
+        robot: 10,
+        echo: 10,
+        radio: 0
+      },
+      {
+        id: 'culprit',
+        num: '06',
+        name: '黑衣人',
+        sub: '神秘匿名',
+        desc: '經典犯罪現場匿名低沉變聲',
+        emoji: '🕶️',
+        pitch: -6.5,
+        tone: -6,
+        robot: 25,
+        echo: 15,
+        radio: 15
+      },
+      {
+        id: 'robot',
+        num: '07',
+        name: '機械 AI',
+        sub: '金屬合成音',
+        desc: '帶有金屬環形調變的機器人語音',
+        emoji: '🤖',
+        pitch: 0.0,
+        tone: 3,
+        robot: 85,
+        echo: 15,
+        radio: 20
+      },
+      {
+        id: 'badge',
+        num: '08',
+        name: '偵探徽章',
+        sub: '無線電對講機',
+        desc: '少年偵探團專用的對講機通訊音質',
+        emoji: '📡',
+        pitch: 0.5,
+        tone: 4,
+        robot: 0,
+        echo: 5,
+        radio: 90
+      },
+      {
+        id: 'chipmunk',
+        num: '09',
+        name: '花栗鼠',
+        sub: '極高音可愛',
+        desc: '超高頻率的卡通花栗鼠 / 外星聲',
+        emoji: '🐿️',
+        pitch: 10.0,
+        tone: 7,
+        robot: 0,
+        echo: 0,
+        radio: 0
+      },
+      {
+        id: 'phantom',
+        num: '10',
+        name: '暗夜魔王',
+        sub: '深淵迴音',
+        desc: '極低音搭配深層空間迴盪效果',
+        emoji: '👻',
+        pitch: -8.0,
+        tone: -7,
+        robot: 15,
+        echo: 65,
+        radio: 0
+      }
+    ];
+
+    // =========================================================
+    // 2. State & DOM Elements
+    // =========================================================
+    let currentPresetIndex = 0;
+    const params = {
+      pitch: PRESETS[0].pitch,
+      tone: PRESETS[0].tone,
+      robot: PRESETS[0].robot,
+      echo: PRESETS[0].echo,
+      radio: PRESETS[0].radio,
+      gain: 100
+    };
+
+    let audioCtx = null;
+    let micStream = null;
+    let micSource = null;
+    let isLiveActive = false;
+    let isRecording = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedAudioBuffer = null;
+    let clipSource = null;
+    let demoInterval = null;
+    let isDemoPlaying = false;
+
+    // Web Audio DSP Nodes
+    let inputBus = null;
+    let pitchNode = null;
+    let lowShelf = null;
+    let midPeak = null;
+    let highShelf = null;
+    let radioBandpass = null;
+    let radioShaper = null;
+    let radioDryGain = null;
+    let radioWetGain = null;
+    let ringOsc = null;
+    let ringGain = null;
+    let ringDryGain = null;
+    let ringWetGain = null;
+    let ringMulGain = null;
+    let echoDelay = null;
+    let echoFeedback = null;
+    let echoWetGain = null;
+    let masterGain = null;
+    let monitorGain = null;
+    let analyser = null;
+
+    // Pitch Shifter Ring Buffer State
+    const BUFFER_SIZE = 4096;
+    const GRAIN_SIZE = 1024;
+    const ringBuf = new Float32Array(BUFFER_SIZE);
+    let writeIdx = 0;
+    let phase1 = 0;
+    let phase2 = 0.5;
+
+    const el = {
+      statusDot: document.getElementById('status-dot'),
+      statusText: document.getElementById('status-text'),
+      presetNum: document.getElementById('preset-number'),
+      presetPitchTag: document.getElementById('preset-pitch-tag'),
+      dialNeedle: document.getElementById('dial-needle'),
+      dialGroup: document.getElementById('dial-group'),
+      svgLed: document.getElementById('svg-led'),
+      svgPulse: document.getElementById('svg-pulse'),
+      activeName: document.getElementById('active-voice-name'),
+      activeDesc: document.getElementById('active-voice-desc'),
+      btnLive: document.getElementById('btn-live'),
+      liveIcon: document.getElementById('live-icon'),
+      liveLabel: document.getElementById('live-label'),
+      btnRecord: document.getElementById('btn-record'),
+      recIcon: document.getElementById('rec-icon'),
+      recLabel: document.getElementById('rec-label'),
+      clipBar: document.getElementById('clip-bar'),
+      clipInfo: document.getElementById('clip-info'),
+      btnPlayClip: document.getElementById('btn-play-clip'),
+      btnStopClip: document.getElementById('btn-stop-clip'),
+      btnDemo: document.getElementById('btn-demo'),
+      fileUpload: document.getElementById('file-upload'),
+      chkMonitor: document.getElementById('chk-monitor'),
+      canvas: document.getElementById('waveform-canvas'),
+      canvasHint: document.getElementById('canvas-hint'),
+      presetsGrid: document.getElementById('presets-grid'),
+      btnResetParams: document.getElementById('btn-reset-params'),
+      errorBanner: document.getElementById('error-banner'),
+      errorText: document.getElementById('error-text'),
+      btnCloseError: document.getElementById('btn-close-error'),
+      sliders: {
+        pitch: document.getElementById('param-pitch'),
+        tone: document.getElementById('param-tone'),
+        robot: document.getElementById('param-robot'),
+        echo: document.getElementById('param-echo'),
+        radio: document.getElementById('param-radio'),
+        gain: document.getElementById('param-gain')
+      },
+      vals: {
+        pitch: document.getElementById('val-pitch'),
+        tone: document.getElementById('val-tone'),
+        robot: document.getElementById('val-robot'),
+        echo: document.getElementById('val-echo'),
+        radio: document.getElementById('val-radio'),
+        gain: document.getElementById('val-gain')
+      }
+    };
+
+    // =========================================================
+    // 3. Web Audio DSP Engine
+    // =========================================================
+    function makeDistortionCurve(amount) {
+      const k = typeof amount === 'number' ? amount : 50;
+      const n_samples = 44100;
+      const curve = new Float32Array(n_samples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < n_samples; ++i) {
+        const x = (i * 2) / n_samples - 1;
+        curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+      }
+      return curve;
+    }
+
+    function ensureAudioEngine() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+
+      inputBus = audioCtx.createGain();
+
+      // 1) Granular / OLA Pitch Shifter via ScriptProcessorNode
+      pitchNode = audioCtx.createScriptProcessor(1024, 1, 1);
+      pitchNode.onaudioprocess = (e) => {
+        const input = e.inputBuffer.getChannelData(0);
+        const output = e.outputBuffer.getChannelData(0);
+        const pitchRatio = Math.pow(2, params.pitch / 12);
+
+        if (Math.abs(params.pitch) < 0.05) {
+          for (let i = 0; i < input.length; i++) {
+            ringBuf[writeIdx] = input[i];
+            writeIdx = (writeIdx + 1) % BUFFER_SIZE;
+            output[i] = input[i];
+          }
+          return;
+        }
+
+        const phaseStep = (1 - pitchRatio) / GRAIN_SIZE;
+
+        for (let i = 0; i < input.length; i++) {
+          ringBuf[writeIdx] = input[i];
+
+          // Wrap phases in [0, 1)
+          phase1 = (phase1 + phaseStep) % 1;
+          if (phase1 < 0) phase1 += 1;
+          phase2 = (phase1 + 0.5) % 1;
+
+          const delay1 = phase1 * GRAIN_SIZE;
+          const delay2 = phase2 * GRAIN_SIZE;
+
+          const read1 = (writeIdx - delay1 + BUFFER_SIZE) % BUFFER_SIZE;
+          const read2 = (writeIdx - delay2 + BUFFER_SIZE) % BUFFER_SIZE;
+
+          const idx1A = Math.floor(read1);
+          const idx1B = (idx1A + 1) % BUFFER_SIZE;
+          const frac1 = read1 - idx1A;
+          const s1 = ringBuf[idx1A] * (1 - frac1) + ringBuf[idx1B] * frac1;
+
+          const idx2A = Math.floor(read2);
+          const idx2B = (idx2A + 1) % BUFFER_SIZE;
+          const frac2 = read2 - idx2A;
+          const s2 = ringBuf[idx2A] * (1 - frac2) + ringBuf[idx2B] * frac2;
+
+          // Raised cosine (Hanning) window
+          const w1 = 0.5 * (1 - Math.cos(2 * Math.PI * phase1));
+          const w2 = 0.5 * (1 - Math.cos(2 * Math.PI * phase2));
+
+          output[i] = s1 * w1 + s2 * w2;
+          writeIdx = (writeIdx + 1) % BUFFER_SIZE;
+        }
+      };
+
+      // 2) Formant / Character EQ
+      lowShelf = audioCtx.createBiquadFilter();
+      lowShelf.type = 'lowshelf';
+      lowShelf.frequency.value = 240;
+
+      midPeak = audioCtx.createBiquadFilter();
+      midPeak.type = 'peaking';
+      midPeak.frequency.value = 1400;
+      midPeak.Q.value = 1.1;
+
+      highShelf = audioCtx.createBiquadFilter();
+      highShelf.type = 'highshelf';
+      highShelf.frequency.value = 3200;
+
+      // 3) Robot / Ring Modulator (Dry + Wet modulated)
+      ringDryGain = audioCtx.createGain();
+      ringWetGain = audioCtx.createGain();
+      ringMulGain = audioCtx.createGain();
+      ringMulGain.gain.value = 0;
+
+      ringOsc = audioCtx.createOscillator();
+      ringOsc.type = 'sine';
+      ringOsc.frequency.value = 48;
+      ringGain = audioCtx.createGain();
+      ringGain.gain.value = 1.0;
+      ringOsc.connect(ringGain);
+      ringGain.connect(ringMulGain.gain);
+      ringOsc.start();
+
+      // 4) Radio / Megaphone Stage
+      radioDryGain = audioCtx.createGain();
+      radioWetGain = audioCtx.createGain();
+      radioBandpass = audioCtx.createBiquadFilter();
+      radioBandpass.type = 'bandpass';
+      radioBandpass.frequency.value = 1350;
+      radioBandpass.Q.value = 1.3;
+
+      radioShaper = audioCtx.createWaveShaper();
+      radioShaper.curve = makeDistortionCurve(35);
+      radioShaper.oversample = '2x';
+
+      // 5) Echo / Delay Stage
+      echoDelay = audioCtx.createDelay(1.0);
+      echoDelay.delayTime.value = 0.22;
+      echoFeedback = audioCtx.createGain();
+      echoFeedback.gain.value = 0.35;
+      echoWetGain = audioCtx.createGain();
+
+      // 6) Master & Analyser
+      masterGain = audioCtx.createGain();
+      monitorGain = audioCtx.createGain();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.82;
+
+      // Wire Graph
+      inputBus.connect(pitchNode);
+      pitchNode.connect(lowShelf);
+      lowShelf.connect(midPeak);
+      midPeak.connect(highShelf);
+
+      // Ring Mod Split
+      const postEq = audioCtx.createGain();
+      highShelf.connect(postEq);
+
+      postEq.connect(ringDryGain);
+      postEq.connect(ringMulGain);
+      ringMulGain.connect(ringWetGain);
+
+      const postRing = audioCtx.createGain();
+      ringDryGain.connect(postRing);
+      ringWetGain.connect(postRing);
+
+      // Radio Split
+      postRing.connect(radioDryGain);
+      postRing.connect(radioBandpass);
+      radioBandpass.connect(radioShaper);
+      radioShaper.connect(radioWetGain);
+
+      const postRadio = audioCtx.createGain();
+      radioDryGain.connect(postRadio);
+      radioWetGain.connect(postRadio);
+
+      // Echo Loop
+      postRadio.connect(masterGain);
+      postRadio.connect(echoDelay);
+      echoDelay.connect(echoFeedback);
+      echoFeedback.connect(echoDelay);
+      echoDelay.connect(echoWetGain);
+      echoWetGain.connect(masterGain);
+
+      // Output
+      masterGain.connect(analyser);
+      analyser.connect(monitorGain);
+      monitorGain.connect(audioCtx.destination);
+
+      applyDspParams();
+      startVisualizer();
+    }
+
+    function applyDspParams() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      // Tone (-10 to +10)
+      const t = params.tone;
+      lowShelf.gain.setTargetAtTime(-t * 0.8, now, 0.03);
+      midPeak.gain.setTargetAtTime(t * 0.35, now, 0.03);
+      highShelf.gain.setTargetAtTime(t * 0.9, now, 0.03);
+
+      // Robot (0 to 100%)
+      const rMix = params.robot / 100;
+      ringDryGain.gain.setTargetAtTime(1 - rMix * 0.75, now, 0.03);
+      ringWetGain.gain.setTargetAtTime(rMix * 1.4, now, 0.03);
+
+      // Radio (0 to 100%)
+      const radMix = params.radio / 100;
+      radioDryGain.gain.setTargetAtTime(1 - radMix * 0.9, now, 0.03);
+      radioWetGain.gain.setTargetAtTime(radMix * 1.6, now, 0.03);
+
+      // Echo (0 to 80%)
+      const eMix = params.echo / 100;
+      echoWetGain.gain.setTargetAtTime(eMix, now, 0.03);
+      echoFeedback.gain.setTargetAtTime(Math.min(0.65, eMix * 0.7), now, 0.03);
+
+      // Master & Monitor
+      masterGain.gain.setTargetAtTime(params.gain / 100, now, 0.03);
+      const shouldMonitor = el.chkMonitor.checked || isDemoPlaying || clipSource !== null;
+      monitorGain.gain.setTargetAtTime(shouldMonitor ? 1.0 : 0.0, now, 0.03);
+    }
+
+    // =========================================================
+    // 4. Live Microphone, Record & Replay, Demo & File Upload
+    // =========================================================
+    function showError(msg) {
+      el.errorText.textContent = msg;
+      el.errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      el.errorBanner.classList.add('hidden');
+    }
+
+    function setStatus(mode, text) {
+      el.statusText.textContent = text;
+      el.statusDot.className = 'w-2 h-2 rounded-full';
+      if (mode === 'active') {
+        el.statusDot.classList.add('bg-[var(--success)]');
+        el.svgLed.setAttribute('fill', '#22c55e');
+        el.svgPulse.setAttribute('opacity', '0.7');
+        el.svgPulse.classList.add('pulse-ring');
+      } else if (mode === 'recording') {
+        el.statusDot.classList.add('bg-[var(--error)]');
+        el.svgLed.setAttribute('fill', '#ef4444');
+        el.svgPulse.setAttribute('opacity', '0.85');
+        el.svgPulse.classList.add('pulse-ring');
+      } else {
+        el.statusDot.classList.add('bg-[var(--muted-foreground)]');
+        el.svgLed.setAttribute('fill', '#475569');
+        el.svgPulse.setAttribute('opacity', '0');
+        el.svgPulse.classList.remove('pulse-ring');
+      }
+    }
+
+    async function toggleLiveMic() {
+      hideError();
+      if (isLiveActive) {
+        stopLiveMic();
+        return;
+      }
+      try {
+        ensureAudioEngine();
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+        micSource = audioCtx.createMediaStreamSource(micStream);
+        micSource.connect(inputBus);
+        isLiveActive = true;
+        el.liveIcon.textContent = '⏹';
+        el.liveLabel.textContent = '關閉即時變聲';
+        el.canvasHint.classList.add('hidden');
+        setStatus('active', '即時變聲運行中');
+        applyDspParams();
+      } catch (err) {
+        showError('無法存取麥克風（請確認瀏覽器已授權麥克風權限）。您仍可使用「播放示範音訊」或「上傳音檔」測試變聲效果！');
+      }
+    }
+
+    function stopLiveMic() {
+      if (micSource) {
+        micSource.disconnect();
+        micSource = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      isLiveActive = false;
+      el.liveIcon.textContent = '🎙️';
+      el.liveLabel.textContent = '開啟即時變聲';
+      if (!isRecording && !isDemoPlaying && !clipSource) {
+        setStatus('idle', '待機中');
+      }
+    }
+
+    async function toggleRecord() {
+      hideError();
+      if (isRecording) {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        ensureAudioEngine();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          isRecording = false;
+          el.recIcon.textContent = '⏺';
+          el.recLabel.textContent = '錄製語音';
+          setStatus(isLiveActive ? 'active' : 'idle', isLiveActive ? '即時變聲運行中' : '待機中');
+
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const arrayBuffer = await blob.arrayBuffer();
+          recordedAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          el.clipBar.classList.remove('hidden');
+          el.clipInfo.textContent = `已錄製語音 (${recordedAudioBuffer.duration.toFixed(1)}s)`;
+          playRecordedClip();
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        el.recIcon.textContent = '⏹';
+        el.recLabel.textContent = '停止錄音';
+        setStatus('recording', '錄音中...');
+      } catch (err) {
+        showError('無法啟動錄音（需要麥克風權限）。您可使用右上角「播放示範音訊」或「上傳音檔」進行測試！');
+      }
+    }
+
+    function playRecordedClip() {
+      if (!recordedAudioBuffer) return;
+      stopRecordedClip();
+      ensureAudioEngine();
+      clipSource = audioCtx.createBufferSource();
+      clipSource.buffer = recordedAudioBuffer;
+      clipSource.connect(inputBus);
+      clipSource.onended = () => {
+        clipSource = null;
+        applyDspParams();
+        if (!isLiveActive && !isDemoPlaying) setStatus('idle', '待機中');
+      };
+      el.canvasHint.classList.add('hidden');
+      setStatus('active', '變聲重播中');
+      applyDspParams();
+      clipSource.start(0);
+    }
+
+    function stopRecordedClip() {
+      if (clipSource) {
+        try { clipSource.stop(); } catch (_) {}
+        clipSource.disconnect();
+        clipSource = null;
+        applyDspParams();
+        if (!isLiveActive && !isDemoPlaying) setStatus('idle', '待機中');
+      }
+    }
+
+    // Synthesize a speech-like formant phrase so users can test presets without a mic
+    function toggleDemoSpeech() {
+      hideError();
+      if (isDemoPlaying) {
+        stopDemoSpeech();
+        return;
+      }
+      ensureAudioEngine();
+      isDemoPlaying = true;
+      el.btnDemo.textContent = '⏹ 停止示範音訊';
+      el.canvasHint.classList.add('hidden');
+      setStatus('active', '示範語音變聲中');
+      applyDspParams();
+
+      const triggerSyllable = () => {
+        if (!isDemoPlaying || !audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        // Glottal-like sawtooth source + formant filter to mimic human vowel syllables
+        const osc = audioCtx.createOscillator();
+        const f1 = audioCtx.createBiquadFilter();
+        const f2 = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        const baseFreq = 135 + Math.random() * 45;
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * (0.85 + Math.random() * 0.25), now + 0.22);
+
+        const vowels = [
+          [730, 1090], // a
+          [530, 1840], // e
+          [270, 2290], // i
+          [570, 840],  // o
+          [300, 870]   // u
+        ];
+        const v = vowels[Math.floor(Math.random() * vowels.length)];
+        f1.type = 'bandpass';
+        f1.frequency.value = v[0];
+        f1.Q.value = 3.5;
+
+        f2.type = 'bandpass';
+        f2.frequency.value = v[1];
+        f2.Q.value = 4.5;
+
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.32, now + 0.04);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        osc.connect(f1);
+        osc.connect(f2);
+        f1.connect(env);
+        f2.connect(env);
+        env.connect(inputBus);
+
+        osc.start(now);
+        osc.stop(now + 0.28);
+      };
+
+      triggerSyllable();
+      demoInterval = setInterval(triggerSyllable, 320);
+    }
+
+    function stopDemoSpeech() {
+      isDemoPlaying = false;
+      if (demoInterval) {
+        clearInterval(demoInterval);
+        demoInterval = null;
+      }
+      el.btnDemo.textContent = '▶ 播放示範音訊';
+      applyDspParams();
+      if (!isLiveActive && !clipSource) setStatus('idle', '待機中');
+    }
+
+    // =========================================================
+    // 5. Oscilloscope Canvas Visualizer (Theme-Aware)
+    // =========================================================
+    let animId = null;
+    function getThemeColors() {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        primary: s.getPropertyValue('--primary').trim() || '#3b82f6',
+        accent: s.getPropertyValue('--chart-2').trim() || '#ef4444',
+        border: s.getPropertyValue('--border').trim() || '#334155'
+      };
+    }
+
+    function drawIdleGrid() {
+      const canvas = el.canvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const colors = getThemeColors();
+
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.strokeStyle = colors.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, rect.height / 2);
+      ctx.lineTo(rect.width, rect.height / 2);
+      ctx.stroke();
+    }
+
+    function startVisualizer() {
+      if (animId) return;
+      const canvas = el.canvas;
+      const ctx = canvas.getContext('2d');
+
+      function render() {
+        animId = requestAnimationFrame(render);
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        const colors = getThemeColors();
+
+        // Center baseline
+        ctx.strokeStyle = colors.border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, rect.height / 2);
+        ctx.lineTo(rect.width, rect.height / 2);
+        ctx.stroke();
+
+        if (analyser) {
+          const bufLen = analyser.fftSize;
+          const data = new Float32Array(bufLen);
+          analyser.getFloatTimeDomainData(data);
+
+          ctx.strokeStyle = colors.primary;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          const sliceWidth = rect.width / bufLen;
+          let x = 0;
+          for (let i = 0; i < bufLen; i++) {
+            const y = (0.5 + data[i] * 0.45) * rect.height;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            x += sliceWidth;
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      render();
+    }
+
+    // =========================================================
+    // 6. UI Binding & Preset Selection
+    // =========================================================
+    function renderPresets() {
+      el.presetsGrid.innerHTML = '';
+      PRESETS.forEach((p, idx) => {
+        const isActive = idx === currentPresetIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = [
+          'text-left p-2.5 rounded-xl border transition cursor-pointer flex flex-col gap-1',
+          isActive
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] shadow-sm'
+            : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]'
+        ].join(' ');
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-base leading-none">${p.emoji}</span>
+            <span class="font-mono text-xs opacity-75">${p.num}</span>
+          </div>
+          <div class="text-xs font-semibold truncate">${p.name}</div>
+          <div class="text-xs opacity-75 truncate">${p.sub}</div>
+        `;
+        btn.addEventListener('click', () => selectPreset(idx));
+        el.presetsGrid.appendChild(btn);
+      });
+    }
+
+    function syncSlidersToParams() {
+      el.sliders.pitch.value = params.pitch;
+      el.sliders.tone.value = params.tone;
+      el.sliders.robot.value = params.robot;
+      el.sliders.echo.value = params.echo;
+      el.sliders.radio.value = params.radio;
+      el.sliders.gain.value = params.gain;
+
+      el.vals.pitch.textContent = `${params.pitch > 0 ? '+' : ''}${params.pitch.toFixed(1)} st`;
+      el.vals.tone.textContent = `${params.tone > 0 ? '+' : ''}${params.tone}`;
+      el.vals.robot.textContent = `${params.robot}%`;
+      el.vals.echo.textContent = `${params.echo}%`;
+      el.vals.radio.textContent = `${params.radio}%`;
+      el.vals.gain.textContent = `${params.gain}%`;
+      el.presetPitchTag.textContent = `${params.pitch > 0 ? '+' : ''}${params.pitch.toFixed(1)} st`;
+    }
+
+    function selectPreset(index) {
+      currentPresetIndex = index;
+      const p = PRESETS[index];
+      params.pitch = p.pitch;
+      params.tone = p.tone;
+      params.robot = p.robot;
+      params.echo = p.echo;
+      params.radio = p.radio;
+
+      el.presetNum.textContent = p.num;
+      el.activeName.textContent = `${p.name}（${p.sub}）`;
+      el.activeDesc.textContent = p.desc;
+
+      // Rotate bowtie dial (-135deg to +135deg)
+      const angle = -135 + (index / (PRESETS.length - 1)) * 270;
+      el.dialNeedle.setAttribute('transform', `rotate(${angle})`);
+
+      syncSlidersToParams();
+      applyDspParams();
+      renderPresets();
+    }
+
+    // Dial click cycles through presets like turning the bowtie dial
+    el.dialGroup.addEventListener('click', () => {
+      selectPreset((currentPresetIndex + 1) % PRESETS.length);
+    });
+
+    // Slider listeners
+    Object.keys(el.sliders).forEach((key) => {
+      el.sliders[key].addEventListener('input', (e) => {
+        params[key] = parseFloat(e.target.value);
+        syncSlidersToParams();
+        applyDspParams();
+      });
+    });
+
+    el.btnResetParams.addEventListener('click', () => selectPreset(currentPresetIndex));
+    el.chkMonitor.addEventListener('change', applyDspParams);
+    el.btnLive.addEventListener('click', toggleLiveMic);
+    el.btnRecord.addEventListener('click', toggleRecord);
+    el.btnPlayClip.addEventListener('click', playRecordedClip);
+    el.btnStopClip.addEventListener('click', stopRecordedClip);
+    el.btnDemo.addEventListener('click', toggleDemoSpeech);
+    el.btnCloseError.addEventListener('click', hideError);
+
+    el.fileUpload.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      hideError();
+      try {
+        ensureAudioEngine();
+        const arrayBuf = await file.arrayBuffer();
+        recordedAudioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+        el.clipBar.classList.remove('hidden');
+        el.clipInfo.textContent = `${file.name} (${recordedAudioBuffer.duration.toFixed(1)}s)`;
+        playRecordedClip();
+      } catch (err) {
+        showError('無法解碼此音訊檔案，請嘗試常見格式（MP3、WAV、OGG、M4A）。');
+      }
+      e.target.value = '';
+    });
+
+    window.addEventListener('themechange', () => {
+      if (!animId) drawIdleGrid();
+    });
+    window.addEventListener('resize', () => {
+      if (!animId) drawIdleGrid();
+    });
+
+    // Init
+    selectPreset(0);
+    drawIdleGrid();
+  </script>
+</body>
+</html>
