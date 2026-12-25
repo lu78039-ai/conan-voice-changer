@@ -310,78 +310,84 @@
         num: '01',
         name: '毛利小五郎',
         sub: '沉睡的偵探',
-        desc: '低沉穩重、富有磁性的大叔聲線',
+        desc: '低沉磁性大叔聲線（胸腔共鳴 + 溫暖沙啞質感）',
         emoji: '🕵️‍♂️',
-        pitch: -4.5,
+        pitch: -4.0,
         tone: -3,
         robot: 0,
-        echo: 10,
-        radio: 0
+        echo: 8,
+        radio: 0,
+        chest: 7, throat: 3, nasal: -2, air: -5, warmth: 0.25, vibrato: 0
       },
       {
         id: 'shinichi',
         num: '02',
         name: '工藤新一',
         sub: '高中生偵探',
-        desc: '清亮自信的少年偵探聲線',
+        desc: '清亮自信、咬字俐落的少年偵探聲線',
         emoji: '🔍',
         pitch: -1.5,
         tone: 2,
         robot: 0,
-        echo: 5,
-        radio: 0
+        echo: 4,
+        radio: 0,
+        chest: -2, throat: 1, nasal: 4, air: 3, warmth: 0.05, vibrato: 0
       },
       {
         id: 'conan',
         num: '03',
         name: '江戶川柯南',
         sub: '小學生',
-        desc: '活潑高亢的兒童聲線',
+        desc: '去除成人胸腔低頻、突顯清脆童聲共鳴',
         emoji: '🎀',
-        pitch: 5.5,
+        pitch: 5.0,
         tone: 5,
         robot: 0,
         echo: 0,
-        radio: 0
+        radio: 0,
+        chest: -10, throat: -2, nasal: 6, air: 5, warmth: 0, vibrato: 0
       },
       {
         id: 'ran',
         num: '04',
         name: '毛利蘭',
         sub: '清亮女聲',
-        desc: '柔和自然的女性聲線',
+        desc: '柔和氣音與清亮女性聲道共鳴',
         emoji: '🌸',
-        pitch: 4.0,
+        pitch: 4.2,
         tone: 4,
         robot: 0,
         echo: 5,
-        radio: 0
+        radio: 0,
+        chest: -11, throat: 2, nasal: 4, air: 7, warmth: 0, vibrato: 0
       },
       {
         id: 'agasa',
         num: '05',
         name: '阿笠博士',
         sub: '慈祥長者',
-        desc: '溫暖厚實帶點懷舊感的爺爺聲線',
+        desc: '溫暖厚實搭配自然微顫音的爺爺聲線',
         emoji: '👴',
-        pitch: -3.0,
-        tone: -5,
-        robot: 10,
-        echo: 10,
-        radio: 0
+        pitch: -2.5,
+        tone: -4,
+        robot: 0,
+        echo: 8,
+        radio: 0,
+        chest: 4, throat: 5, nasal: -3, air: -6, warmth: 0.2, vibrato: 0.16
       },
       {
         id: 'culprit',
         num: '06',
         name: '黑衣人',
         sub: '神秘匿名',
-        desc: '經典犯罪現場匿名低沉變聲',
+        desc: '低沉壓迫感搭配粗糙匿名變聲濾波',
         emoji: '🕶️',
         pitch: -6.5,
         tone: -6,
-        robot: 25,
-        echo: 15,
-        radio: 15
+        robot: 22,
+        echo: 14,
+        radio: 18,
+        chest: 8, throat: -4, nasal: -5, air: -9, warmth: 0.45, vibrato: 0
       },
       {
         id: 'robot',
@@ -394,20 +400,22 @@
         tone: 3,
         robot: 85,
         echo: 15,
-        radio: 20
+        radio: 20,
+        chest: -4, throat: 2, nasal: 5, air: 3, warmth: 0.1, vibrato: 0
       },
       {
         id: 'badge',
         num: '08',
         name: '偵探徽章',
         sub: '無線電對講機',
-        desc: '少年偵探團專用的對講機通訊音質',
+        desc: '少年偵探團專用的窄頻對講機通訊音質',
         emoji: '📡',
         pitch: 0.5,
         tone: 4,
         robot: 0,
-        echo: 5,
-        radio: 90
+        echo: 4,
+        radio: 92,
+        chest: -12, throat: 4, nasal: 7, air: -8, warmth: 0.3, vibrato: 0
       },
       {
         id: 'chipmunk',
@@ -416,11 +424,12 @@
         sub: '極高音可愛',
         desc: '超高頻率的卡通花栗鼠 / 外星聲',
         emoji: '🐿️',
-        pitch: 10.0,
+        pitch: 9.5,
         tone: 7,
         robot: 0,
         echo: 0,
-        radio: 0
+        radio: 0,
+        chest: -12, throat: 0, nasal: 7, air: 6, warmth: 0, vibrato: 0
       },
       {
         id: 'phantom',
@@ -433,7 +442,8 @@
         tone: -7,
         robot: 15,
         echo: 65,
-        radio: 0
+        radio: 0,
+        chest: 10, throat: 3, nasal: -6, air: -8, warmth: 0.35, vibrato: 0.1
       }
     ];
 
@@ -465,9 +475,16 @@
     // Web Audio DSP Nodes
     let inputBus = null;
     let pitchNode = null;
-    let lowShelf = null;
-    let midPeak = null;
-    let highShelf = null;
+    let chestFilter = null;
+    let throatFilter = null;
+    let nasalFilter = null;
+    let airFilter = null;
+    let warmthShaper = null;
+    let warmthDryGain = null;
+    let warmthWetGain = null;
+    let vibratoGain = null;
+    let vibratoOsc = null;
+    let vibratoDepthGain = null;
     let radioBandpass = null;
     let radioShaper = null;
     let radioDryGain = null;
@@ -484,13 +501,22 @@
     let monitorGain = null;
     let analyser = null;
 
-    // Pitch Shifter Ring Buffer State
-    const BUFFER_SIZE = 4096;
-    const GRAIN_SIZE = 1024;
-    const ringBuf = new Float32Array(BUFFER_SIZE);
-    let writeIdx = 0;
-    let phase1 = 0;
-    let phase2 = 0.5;
+    // WSOLA (Waveform Similarity Overlap-Add) Pitch Shifter State
+    const WSOLA_BUF = 16384;
+    const WSOLA_W = 768;
+    const WSOLA_H = 384;
+    const WSOLA_SEARCH = 128;
+    const wsolaIn = new Float32Array(WSOLA_BUF);
+    const wsolaOut = new Float32Array(WSOLA_BUF);
+    const wsolaPrevTail = new Float32Array(WSOLA_H);
+    const wsolaHanning = new Float32Array(WSOLA_W);
+    for (let i = 0; i < WSOLA_W; i++) {
+      wsolaHanning[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (WSOLA_W - 1)));
+    }
+    let wInWrite = 2048;
+    let wInRead = 1024;
+    let wOutWrite = 0;
+    let wOutRead = 0;
 
     const el = {
       statusDot: document.getElementById('status-dot'),
@@ -556,6 +582,16 @@
       return curve;
     }
 
+    function makeWarmthCurve() {
+      const n = 44100;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = Math.tanh(x * 2.2);
+      }
+      return curve;
+    }
+
     function ensureAudioEngine() {
       if (audioCtx) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -566,70 +602,126 @@
 
       inputBus = audioCtx.createGain();
 
-      // 1) Granular / OLA Pitch Shifter via ScriptProcessorNode
+      // 1) WSOLA (Waveform Similarity Overlap-Add) Pitch Shifter
       pitchNode = audioCtx.createScriptProcessor(1024, 1, 1);
       pitchNode.onaudioprocess = (e) => {
         const input = e.inputBuffer.getChannelData(0);
         const output = e.outputBuffer.getChannelData(0);
         const pitchRatio = Math.pow(2, params.pitch / 12);
+        const len = input.length;
+
+        // Write incoming samples to circular input buffer
+        for (let i = 0; i < len; i++) {
+          wsolaIn[wInWrite] = input[i];
+          wInWrite = (wInWrite + 1) % WSOLA_BUF;
+        }
 
         if (Math.abs(params.pitch) < 0.05) {
-          for (let i = 0; i < input.length; i++) {
-            ringBuf[writeIdx] = input[i];
-            writeIdx = (writeIdx + 1) % BUFFER_SIZE;
+          for (let i = 0; i < len; i++) {
             output[i] = input[i];
           }
+          wInRead = (wInWrite - 1024 + WSOLA_BUF) % WSOLA_BUF;
+          wOutRead = wOutWrite;
           return;
         }
 
-        const phaseStep = (1 - pitchRatio) / GRAIN_SIZE;
+        // Synthesize WSOLA grains whenever enough input samples are buffered
+        const neededInput = Math.ceil(WSOLA_W * pitchRatio) + WSOLA_SEARCH + 64;
+        while (((wInWrite - wInRead + WSOLA_BUF) % WSOLA_BUF) >= neededInput) {
+          // Cross-correlation search over [-WSOLA_SEARCH, +WSOLA_SEARCH] (step 2)
+          let bestDelta = 0;
+          let bestCorr = -Infinity;
+          for (let delta = -WSOLA_SEARCH; delta <= WSOLA_SEARCH; delta += 2) {
+            let corr = 0;
+            // Compare first 64 samples of candidate resampled grain against prevTail
+            for (let k = 0; k < 64; k += 2) {
+              const pos = (wInRead + delta + k * pitchRatio + WSOLA_BUF) % WSOLA_BUF;
+              const idxA = Math.floor(pos);
+              const idxB = (idxA + 1) % WSOLA_BUF;
+              const frac = pos - idxA;
+              const sample = wsolaIn[idxA] * (1 - frac) + wsolaIn[idxB] * frac;
+              corr += sample * wsolaPrevTail[k];
+            }
+            if (corr > bestCorr) {
+              bestCorr = corr;
+              bestDelta = delta;
+            }
+          }
 
-        for (let i = 0; i < input.length; i++) {
-          ringBuf[writeIdx] = input[i];
+          // Overlap-add Hanning-windowed resampled grain into wsolaOut
+          const grainStart = wInRead + bestDelta;
+          for (let k = 0; k < WSOLA_W; k++) {
+            const pos = (grainStart + k * pitchRatio + WSOLA_BUF) % WSOLA_BUF;
+            const idxA = Math.floor(pos);
+            const idxB = (idxA + 1) % WSOLA_BUF;
+            const frac = pos - idxA;
+            const sample = wsolaIn[idxA] * (1 - frac) + wsolaIn[idxB] * frac;
 
-          // Wrap phases in [0, 1)
-          phase1 = (phase1 + phaseStep) % 1;
-          if (phase1 < 0) phase1 += 1;
-          phase2 = (phase1 + 0.5) % 1;
+            const outIdx = (wOutWrite + k) % WSOLA_BUF;
+            if (k < WSOLA_H) {
+              wsolaOut[outIdx] += sample * wsolaHanning[k];
+            } else {
+              wsolaOut[outIdx] = sample * wsolaHanning[k];
+              wsolaPrevTail[k - WSOLA_H] = sample;
+            }
+          }
 
-          const delay1 = phase1 * GRAIN_SIZE;
-          const delay2 = phase2 * GRAIN_SIZE;
+          wOutWrite = (wOutWrite + WSOLA_H) % WSOLA_BUF;
+          wInRead = (wInRead + WSOLA_H) % WSOLA_BUF;
+        }
 
-          const read1 = (writeIdx - delay1 + BUFFER_SIZE) % BUFFER_SIZE;
-          const read2 = (writeIdx - delay2 + BUFFER_SIZE) % BUFFER_SIZE;
-
-          const idx1A = Math.floor(read1);
-          const idx1B = (idx1A + 1) % BUFFER_SIZE;
-          const frac1 = read1 - idx1A;
-          const s1 = ringBuf[idx1A] * (1 - frac1) + ringBuf[idx1B] * frac1;
-
-          const idx2A = Math.floor(read2);
-          const idx2B = (idx2A + 1) % BUFFER_SIZE;
-          const frac2 = read2 - idx2A;
-          const s2 = ringBuf[idx2A] * (1 - frac2) + ringBuf[idx2B] * frac2;
-
-          // Raised cosine (Hanning) window
-          const w1 = 0.5 * (1 - Math.cos(2 * Math.PI * phase1));
-          const w2 = 0.5 * (1 - Math.cos(2 * Math.PI * phase2));
-
-          output[i] = s1 * w1 + s2 * w2;
-          writeIdx = (writeIdx + 1) % BUFFER_SIZE;
+        // Read output samples
+        const availOut = (wOutWrite - wOutRead + WSOLA_BUF) % WSOLA_BUF;
+        if (availOut >= len) {
+          for (let i = 0; i < len; i++) {
+            output[i] = wsolaOut[wOutRead];
+            wsolaOut[wOutRead] = 0;
+            wOutRead = (wOutRead + 1) % WSOLA_BUF;
+          }
+        } else {
+          for (let i = 0; i < len; i++) {
+            output[i] = 0;
+          }
         }
       };
 
-      // 2) Formant / Character EQ
-      lowShelf = audioCtx.createBiquadFilter();
-      lowShelf.type = 'lowshelf';
-      lowShelf.frequency.value = 240;
+      // 2) 4-Band Vocal Tract Formant Filters (Chest / Throat / Nasal / Air)
+      chestFilter = audioCtx.createBiquadFilter();
+      chestFilter.type = 'lowshelf';
+      chestFilter.frequency.value = 180;
 
-      midPeak = audioCtx.createBiquadFilter();
-      midPeak.type = 'peaking';
-      midPeak.frequency.value = 1400;
-      midPeak.Q.value = 1.1;
+      throatFilter = audioCtx.createBiquadFilter();
+      throatFilter.type = 'peaking';
+      throatFilter.frequency.value = 520;
+      throatFilter.Q.value = 1.2;
 
-      highShelf = audioCtx.createBiquadFilter();
-      highShelf.type = 'highshelf';
-      highShelf.frequency.value = 3200;
+      nasalFilter = audioCtx.createBiquadFilter();
+      nasalFilter.type = 'peaking';
+      nasalFilter.frequency.value = 1450;
+      nasalFilter.Q.value = 1.4;
+
+      airFilter = audioCtx.createBiquadFilter();
+      airFilter.type = 'highshelf';
+      airFilter.frequency.value = 3400;
+
+      // 2b) Tube Warmth Saturation
+      warmthDryGain = audioCtx.createGain();
+      warmthWetGain = audioCtx.createGain();
+      warmthShaper = audioCtx.createWaveShaper();
+      warmthShaper.curve = makeWarmthCurve();
+      warmthShaper.oversample = '2x';
+
+      // 2c) Natural Elder Vibrato / Tremolo
+      vibratoGain = audioCtx.createGain();
+      vibratoGain.gain.value = 1.0;
+      vibratoOsc = audioCtx.createOscillator();
+      vibratoOsc.type = 'sine';
+      vibratoOsc.frequency.value = 5.5;
+      vibratoDepthGain = audioCtx.createGain();
+      vibratoDepthGain.gain.value = 0;
+      vibratoOsc.connect(vibratoDepthGain);
+      vibratoDepthGain.connect(vibratoGain.gain);
+      vibratoOsc.start();
 
       // 3) Robot / Ring Modulator (Dry + Wet modulated)
       ringDryGain = audioCtx.createGain();
@@ -639,7 +731,7 @@
 
       ringOsc = audioCtx.createOscillator();
       ringOsc.type = 'sine';
-      ringOsc.frequency.value = 48;
+      ringOsc.frequency.value = 52;
       ringGain = audioCtx.createGain();
       ringGain.gain.value = 1.0;
       ringOsc.connect(ringGain);
@@ -674,16 +766,26 @@
 
       // Wire Graph
       inputBus.connect(pitchNode);
-      pitchNode.connect(lowShelf);
-      lowShelf.connect(midPeak);
-      midPeak.connect(highShelf);
+      pitchNode.connect(chestFilter);
+      chestFilter.connect(throatFilter);
+      throatFilter.connect(nasalFilter);
+      nasalFilter.connect(airFilter);
+
+      // Warmth Split
+      airFilter.connect(warmthDryGain);
+      airFilter.connect(warmthShaper);
+      warmthShaper.connect(warmthWetGain);
+
+      const postWarmth = audioCtx.createGain();
+      warmthDryGain.connect(postWarmth);
+      warmthWetGain.connect(postWarmth);
+
+      // Vibrato
+      postWarmth.connect(vibratoGain);
 
       // Ring Mod Split
-      const postEq = audioCtx.createGain();
-      highShelf.connect(postEq);
-
-      postEq.connect(ringDryGain);
-      postEq.connect(ringMulGain);
+      vibratoGain.connect(ringDryGain);
+      vibratoGain.connect(ringMulGain);
       ringMulGain.connect(ringWetGain);
 
       const postRing = audioCtx.createGain();
@@ -720,12 +822,21 @@
     function applyDspParams() {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
+      const preset = PRESETS[currentPresetIndex];
 
-      // Tone (-10 to +10)
+      // Combine character formant profile + user Tone slider (-10 to +10)
       const t = params.tone;
-      lowShelf.gain.setTargetAtTime(-t * 0.8, now, 0.03);
-      midPeak.gain.setTargetAtTime(t * 0.35, now, 0.03);
-      highShelf.gain.setTargetAtTime(t * 0.9, now, 0.03);
+      const toneDelta = t - preset.tone;
+      chestFilter.gain.setTargetAtTime(preset.chest - toneDelta * 0.8, now, 0.03);
+      throatFilter.gain.setTargetAtTime(preset.throat, now, 0.03);
+      nasalFilter.gain.setTargetAtTime(preset.nasal + toneDelta * 0.35, now, 0.03);
+      airFilter.gain.setTargetAtTime(preset.air + toneDelta * 0.9, now, 0.03);
+
+      // Warmth & Vibrato
+      const w = preset.warmth || 0;
+      warmthDryGain.gain.setTargetAtTime(1 - w * 0.6, now, 0.03);
+      warmthWetGain.gain.setTargetAtTime(w * 0.85, now, 0.03);
+      vibratoDepthGain.gain.setTargetAtTime(preset.vibrato || 0, now, 0.03);
 
       // Robot (0 to 100%)
       const rMix = params.robot / 100;
