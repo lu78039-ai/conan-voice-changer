@@ -1,0 +1,25 @@
+{
+  "name": "蝴蝶結變聲器 — 偵探語音轉換系統",
+  "short_name": "蝴蝶結變聲器",
+  "description": "《名偵探柯南》風格互動式變聲器，支援即時麥克風變聲、錄音切換聲線重播與多種角色音效。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

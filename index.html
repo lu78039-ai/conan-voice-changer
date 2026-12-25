@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>蝴蝶結變聲器 — 偵探語音轉換系統</title>
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="蝴蝶結變聲器" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -73,7 +80,7 @@
         </p>
       </div>
 
-      <!-- Quick Test / File Upload -->
+      <!-- Quick Test / File Upload / Install -->
       <div class="flex flex-wrap items-center gap-2">
         <button id="btn-demo" type="button"
           class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] transition cursor-pointer">
@@ -83,6 +90,10 @@
           📁 上傳音檔
           <input id="file-upload" type="file" accept="audio/*" class="hidden" />
         </label>
+        <button id="btn-install" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer shadow-sm">
+          📲 加到桌面
+        </button>
       </div>
     </header>
 
@@ -1281,6 +1292,75 @@
     // Init
     selectPreset(0);
     drawIdleGrid();
+
+    // =========================================================
+    // 7. PWA Install / Desktop Shortcut Support
+    // =========================================================
+    let deferredInstallPrompt = null;
+    const btnInstall = document.getElementById('btn-install');
+    const installModal = document.getElementById('install-modal');
+    const btnCloseInstall = document.getElementById('btn-close-install');
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      btnInstall.textContent = '✓ 已安裝到桌面';
+      btnInstall.disabled = true;
+      btnInstall.classList.add('opacity-60');
+    });
+
+    btnInstall.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+        }
+      } else {
+        installModal.classList.remove('hidden');
+      }
+    });
+
+    btnCloseInstall.addEventListener('click', () => {
+      installModal.classList.add('hidden');
+    });
+    installModal.addEventListener('click', (e) => {
+      if (e.target === installModal) installModal.classList.add('hidden');
+    });
   </script>
+
+  <!-- Install / Shortcut Guide Modal -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[var(--foreground)]">📲 建立桌面捷徑 / 安裝 App</h3>
+        <button id="btn-close-install" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">✕ 關閉</button>
+      </div>
+      <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">💻 電腦版 Chrome / Edge</div>
+          <p>點擊網址列右側的「安裝」圖示（電腦與向下箭頭），或點右上角選單「⋮」→「投放、儲存與分享」→「建立捷徑 / 安裝應用程式」。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">📱 iPhone / iPad (Safari)</div>
+          <p>點擊底部工具列的「分享」圖示（方框向上箭頭）→ 往下滑選擇「加入主畫面」→ 點右上角「新增」。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">🤖 Android (Chrome)</div>
+          <p>點擊右上角選單「⋮」→「加到主畫面」或「安裝應用程式」。</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
